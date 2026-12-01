@@ -1,5 +1,6 @@
 ifndef::ss-build-community[]
 * Release Notes
+** xref:release-notes/version-1.3.0.adoc[v1.3.0]
 ** xref:release-notes/version-1.2.0.adoc[v1.2.0]
 endif::[]
 
@@ -28,6 +29,7 @@ endif::[]
 ** xref:how-tos-for-admin/secure-shared-mode.adoc[Secure shared mode]
 ** xref:how-tos-for-admin/virtual-cluster-isolation.adoc[Virtual cluster isolation]
 ** xref:how-tos-for-admin/custom-runtime-class.adoc[Using a custom container runtime]
+** xref:how-tos-for-admin/custom-host-scheduler.adoc[Using custom host schedulers in shared mode]
 ** xref:how-tos-for-admin/external-datastore.adoc[Configuring an external datastore]
 ** xref:how-tos-for-admin/expose-kubernetesapi.adoc[Exposing Kubernetes API with Traefik and Gateway API]
 
