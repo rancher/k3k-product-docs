@@ -13,6 +13,8 @@ K3k supports built-in API server exposure through `spec.expose`:
 
 For details about built-in methods, see xref:how-tos-for-user/create-virtual-clusters.adoc#_use_case_create_and_expose_a_basic_virtual_cluster[Create and Expose a Basic Virtual Cluster], xref:how-tos-for-user/create-hcp-virtual-cluster.adoc[Creating an HCP Virtual Cluster], and xref:advanced-usage.adoc#_expose[Advanced Usage: expose].
 
+With `spec.expose.loadBalancer`, K3k manages the `LoadBalancer` Service, adds its address to the server TLS SANs, and points the generated kubeconfig to it. Use `loadBalancerClass` to select an implementation; see xref:advanced-usage.adoc#_expose_loadbalancer[Advanced Usage: LoadBalancer].
+
 This page describes two alternatives that route external traffic to the virtual cluster's default `ClusterIP` service:
 
 * *Traefik IngressRouteTCP*: The API requires TLS passthrough. Use `IngressRouteTCP` rather than `spec.expose.ingress` with a standard Ingress.
