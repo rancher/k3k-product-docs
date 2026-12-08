@@ -65,6 +65,7 @@ The `clusterRef` and `snapshotRef` fields are immutable after the `EtcdRestore` 
 
 The restore process is the same for local snapshots and S3 snapshots. For a local snapshot, the restore job reads the snapshot file from the persistent volume of the first server, where the snapshot was taken. For an `EtcdSnapshot` that uses `s3ConfigSecretRef`, {k3k-product-name} copies the S3 configuration into a `Secret` owned by the `EtcdRestore`. The restore job of the first server then downloads the snapshot from the S3 bucket.
 
+[#_multiple_restore_requests]
 === Multiple restore requests
 
 A virtual cluster processes one `EtcdRestore` at a time. If several pending `EtcdRestore` resources reference the same cluster, {k3k-product-name} processes them one after the other, starting with the oldest. A completed or failed `EtcdRestore` never runs again. To repeat a restore, create a new `EtcdRestore` resource.
@@ -125,6 +126,7 @@ kubectl logs --namespace test-k3k job/k3k-my-cluster-restore-my-cluster-restore-
 
 When a restore fails, the cluster moves to the `Failed` phase and a `Warning` event is recorded on the cluster. The `Ready` condition of the cluster is set to `False` with reason `RestoringFailed`.
 
+[#_scheduling_of_the_restore_pods]
 == Scheduling of the restore pods
 
 The restore pods use the same scheduling constraints as the server pods of the virtual cluster:
@@ -134,6 +136,7 @@ The restore pods use the same scheduling constraints as the server pods of the v
 
 Each restore `Job` is retried up to three times before the `Job` is marked as failed.
 
+[#_delete_an_etcdrestore]
 == Delete an EtcdRestore
 
 The restore jobs and the S3 configuration `Secret` of a restore are owned by the `EtcdRestore`. Deleting the `EtcdRestore` also deletes these resources. While a restore job is still running, a finalizer prevents the deletion of the `EtcdRestore`. The deletion completes after all restore jobs finish.
@@ -142,6 +145,7 @@ Deleting an `EtcdRestore` does not revert the restore and does not delete the re
 
 The `EtcdRestore` custom resource definition is annotated with `helm.sh/resource-policy=keep`. Uninstalling the {k3k-product-name} Helm chart does not delete the custom resource definition, so existing `EtcdRestore` resources are kept.
 
+[#_limitations]
 == Limitations
 
 * Only clusters that use `dynamic` persistence can be restored.

@@ -33,7 +33,7 @@ endif::[]
 ** xref:how-tos-for-admin/etcd-restore.adoc[Restoring a virtual cluster from an etcd snapshot]
 
 * References
-** xref:references/crds.adoc[Customer Resource Definitions (CRDs)]
+** xref:references/crds.adoc[Custom Resource Definitions (CRDs)]
 ** xref:references/k3kcli.adoc[k3kcli]
 
 * xref:how-tos-for-user/troubleshooting.adoc[Troubleshooting]
