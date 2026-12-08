@@ -201,7 +201,6 @@ kubectl config use-context k3k-mycluster/mycluster
 kubectl get namespaces
 ----
 
-* The generated file name is `<namespace>-<cluster-name>-kubeconfig.yaml`.
 * `--name` is deprecated. Pass the cluster name as an argument.
 * Use `kubectl get namespaces` to verify the connection, not `kubectl get nodes`. A virtual-mode cluster with no agents has no nodes.
 
