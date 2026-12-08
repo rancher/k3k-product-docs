@@ -10,7 +10,10 @@ This document provides advanced usage information for k3k, including detailed us
 
 The `Cluster` resource provides a variety of fields for customizing the behavior of your virtual clusters. See xref:/references/crds.adoc[CRD documentation] for the full specifications.
 
-NOTE: Most of these customization options can also be configured using the `k3kcli` tool. Refer to xref:/references/k3kcli.adoc[k3kcli documentation] for more details.
+[NOTE]
+====
+Most of these customization options can also be configured using the `k3kcli` tool. Refer to xref:/references/k3kcli.adoc[k3kcli documentation] for more details.
+====
 
 This example creates a "shared" mode K3k cluster with:
 
@@ -115,26 +118,7 @@ Traefik *cannot* perform layer 4 TLS passthrough with a standard `Ingress`, so `
 
 Use `expose.loadBalancer` or `expose.nodePort` instead, or leave `expose` unset and create a Traefik `IngressRouteTCP` pointing at the cluster's `ClusterIP` service:
 
-[,yaml]
-----
-apiVersion: traefik.io/v1alpha1
-kind: IngressRouteTCP
-metadata:
-  name: my-virtual-cluster
-  namespace: my-namespace
-spec:
-  entryPoints:
-    - websecure
-  routes:
-    - match: HostSNI(`my-cluster.example.com`)
-      services:
-        - name: k3k-my-virtual-cluster-service # k3k-<cluster-name>-service
-          port: 443
-  tls:
-    passthrough: true
-----
-
-See xref:how-tos-for-admin/expose-kubernetesapi.adoc[How-to: Expose Virtual Cluster Kubernetes API] for more ways to expose the API server.
+For information on the `IngressRouteTCP` configuration, see xref:how-tos-for-admin/expose-kubernetesapi.adoc#_traefik[Exposing Kubernetes API with Traefik and Gateway API].
 
 ==== Custom Service annotations
 
