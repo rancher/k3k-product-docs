@@ -186,6 +186,49 @@ Resource sharing in `virtual` mode is managed by applying resource limits to the
 
 This approach provides a clear and direct way to control the resources available to each virtual cluster. However, it requires careful resource planning to ensure that each virtual cluster has sufficient capacity for its workloads.
 
+[WARNING]
+====
+With the default container runtime, virtual-mode workloads can see the host's CPU count instead of the CPU limit of the K3s server or agent pod. A Go workload may therefore choose a `GOMAXPROCS` value larger than its available CPU quota: the workload's own cgroup may not have a CPU limit even though a parent cgroup does. This does not remove the parent limit, but can cause inefficient scheduling.
+
+Set `GOMAXPROCS` explicitly on affected workloads according to the CPU limit of the server or agent pod on which they run. Alternatively, Kata Containers provides a VM with a CPU count that reflects its allocated vCPUs. See xref:./how-tos-for-admin/custom-runtime-class.adoc[Using a Custom Container Runtime] for setup and support details.
+====
+
+For example, to configure the packaged Traefik deployment, create the following Secret in the host cluster, in the same namespace as the `Cluster` resource. Adjust `GOMAXPROCS` to the applicable CPU limit; `4` is only an example.
+
+[source,yaml]
+----
+apiVersion: v1
+kind: Secret
+metadata:
+  name: traefik-config
+stringData:
+  traefik-config.yaml: |-
+    apiVersion: helm.cattle.io/v1
+    kind: HelmChartConfig
+    metadata:
+      name: traefik
+      namespace: kube-system
+    spec:
+      valuesContent: |-
+        env:
+          - name: GOMAXPROCS
+            value: "4"
+----
+
+Create the Secret before deploying the virtual cluster and mount it in the server pod by adding the following to the `Cluster` resource's `spec`. See the xref:references/crds.adoc#k8s-api-github-com-rancher-k3k-pkg-apis-k3k-io-v1beta1-secretmount[SecretMount reference] for the available fields.
+
+[source,yaml]
+----
+secretMounts:
+  - name: traefik-config
+    secretName: traefik-config
+    mountPath: /var/lib/rancher/k3s/server/manifests/traefik-config.yaml
+    subPath: traefik-config.yaml
+    role: server
+----
+
+Because this uses a `subPath` mount, updates to the Secret are not automatically reflected in an existing server pod; restart the server pod to apply changes.
+
 [#_isolation_and_security_virtual_mode]
 === Isolation and Security
 
