@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Exposing Kubernetes API with Traefik and Gateway API :: K3k</title>
+    <link rel="prev" href="external-datastore.html">
+    <link rel="next" href="../references/crds.html">
+    <meta name="description" content="Expose a virtual cluster API server through Traefik or Gateway API using TLS passthrough">
+    <meta name="generator" content="Antora 3.1.9">
+    <link rel="stylesheet" href="../../../../_/css/site.css">
+<link rel="stylesheet" href="../../../../_/css/search.css">
+<link rel="icon" href="../../../../_/img/favicon.ico" type="image/x-icon">
+<link rel="stylesheet" href="../../../../_/css/font-styles.css">
+<link rel="stylesheet" href="../../../../_/fonts/css/all.css">
+<link rel="stylesheet" href="../../../../_/css/site-extra.css">
+<link rel="stylesheet" href="../../../../_/css/vendor/tabs.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=SUSE:wght@100..800&display=swap&family=SUSE+Mono:ital,wght@0,100..800;1,100..800" rel="stylesheet">
+<link href="https://documentation.suse.com/docserv/res/fonts/poppins/poppins.css" rel="stylesheet">
+<!-- <link href="https://fonts.googleapis.com/css?family=Montserrat|Roboto&display=swap" rel="stylesheet"> -->
+<link rel="stylesheet" href="../../../../_/css/vendor/light.css">
+    <script>var uiRootPath = '../../../../_'</script>
+  </head>
+  <body class="article">
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs'; mermaid.initialize({"startOnLoad":true});</script><header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="navbar-item">
+        <a class=" navbar-logo" href="../../../../" aria-label="K3k Documentation Home"><img class="logo"
+            src="../../../../_/img/logo-horizontal-positive-k3k.svg" alt="K3k logo"/></a>
+      </div>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <label class="visual-search-label" for="search-input">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</label>
+          <input label="Search" aria-label="Search" id="search-input" type="text" placeholder="Search the docs" >
+          <label class="filter checkbox" style="display: none">
+            <input type="checkbox" data-facet-filter="component:k3k" checked> Only this project
+          </label>
+        </div>
+      </div>
+      <button class="navbar-burger" data-target="topbar-nav">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <div class="navbar-item has-dropdown is-hoverable">
+          <div class="navbar-link">
+            <img src="../../../../_/img/resources.png" class="langIcon Resources" alt="Resources" title="Resources">
+          </div>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="https://github.com/rancher/k3k-product-docs"><i class="fab fa-github"></i>&nbsp;K3k</a>
+            <a class="navbar-item" href="https://github.com/rancher/k3k-product-docs/issues"><i class="fab fa-github"></i>&nbsp;GitHub Issue</a>
+            <!-- <div class="has-submenu">
+              <a class="navbar-item" href="#" ><i class="fas fa-file-alt"></i>&nbsp;Report Issue &nbsp;<i class="fas fa-chevron-right"></i></a>
+              <div class="submenu">
+                <a class="navbar-item" href="https://scc.suse.com">SCC (Recommended)</a>
+                <a class="navbar-item" href="https://github.com/rancher/k3k-product-docs/issues">GitHub Issue</a>
+              </div>
+            </div> -->
+            <a class="navbar-item" href="https://github.com/rancher/k3k/blob/main/docs/development.md"><i class="fas fa-user-edit"></i>&nbsp;Contribute</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <div class="navbar-link"><img src="../../../../_/img/language.png" class="langIcon Language" alt="Language"
+              title="Language"></div>
+          <div class="navbar-dropdown">
+            <!--  </div><div>Icons made by <a href="https://www.flaticon.com/authors/freepik" title="Freepik">Freepik</a> from <a href="https://www.flaticon.com/" title="Flaticon">www.flaticon.com</a></div> -->
+              <a role="button" class="navbar-item" id="en" onclick="selectLanguage(this.id)">
+                <!--<img src="../../../../_/img/engFlag.svg" class="langIcon english">-->
+                &nbsp;English
+              </a>
+            <!-- LANGUAGESELECTOR -->
+          </div>
+        </div>
+        <!--
+        <div class="navbar-item">
+          <a href="https://twitter.com/SUSE">
+            <img alt="X-logo" class="x-logo" src="../../../../_/img/x-logo-white.png">
+          </a>
+        </div>
+        -->
+      </div>
+    </div>
+
+    <!--   <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+          </span>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+          </span>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+          </span>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+          </span>
+        </div>
+      </div> -->
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="k3k" data-version="1.3.0">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../introduction.html">K3k</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../quickstart.html">Quick Start</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../architecture.html">Architecture</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../resource-sync.html">Resource Sync</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../advanced-usage.html">Advanced Usage</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../virtualclusterpolicy.html">VirtualClusterPolicy: Concepts</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle" aria-label="Toggle expand/collapse"></button>
+    <span class="nav-text">How-tos for User</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../how-tos-for-user/create-virtual-clusters.html">Creating a Virtual Cluster</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../how-tos-for-user/create-hcp-virtual-cluster.html">Creating an HCP Virtual Cluster</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../how-tos-for-user/expose-workloads.html">Exposing workloads outside a Virtual Cluster</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../how-tos-for-user/addons.html">Addons</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle" aria-label="Toggle expand/collapse"></button>
+    <span class="nav-text">How-tos for Admin</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="choose-mode.html">Choosing between Shared and Virtual Mode</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="adding-custom-cert.html">Adding custom certificates for K3s from K3k cluster</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="restrict-gpu-usage.html">Restrict GPU usage</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="secure-shared-mode.html">Secure shared mode</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="virtual-cluster-isolation.html">Virtual cluster isolation</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="custom-runtime-class.html">Using a custom container runtime</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="custom-host-scheduler.html">Using custom host schedulers in shared mode</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="external-datastore.html">Configuring an external datastore</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="2">
+    <a class="nav-link" href="expose-kubernetesapi.html">Exposing Kubernetes API with Traefik and Gateway API</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle" aria-label="Toggle expand/collapse"></button>
+    <span class="nav-text">References</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../references/crds.html">Customer Resource Definitions (CRDs)</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../references/k3kcli.html">k3kcli</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="../how-tos-for-user/troubleshooting.html">Troubleshooting</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">K3k</span>
+    <span class="version">v1.3.0 (Dev)</span>
+  </div>
+  <ul class="components">
+        <li class="component is-current">
+          <div class="title"><a href="../../../1.2.0/en/introduction.html">K3k</a></div>
+          <ul class="versions">
+            <li class="version is-current">
+              <a href="../introduction.html">v1.3.0 (Dev)</a>
+            </li>
+            <li class="version is-latest">
+              <a href="../../../1.2.0/en/introduction.html">v1.2.0-latest</a>
+            </li>
+            <li class="version">
+              <a href="../../../1.1.0/en/introduction.html">v1.1.0</a>
+            </li>
+            <li class="version">
+              <a href="../../../1.0.2/en/introduction.html">v1.0.2</a>
+            </li>
+            <li class="version">
+              <a href="../../../v1.0.1/en/introduction.html">v1.0.1</a>
+            </li>
+            <li class="version">
+              <a href="../../../v1.0.0/en/introduction.html">v1.0.0</a>
+            </li>
+          </ul>
+        </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../../../v1.0.1/en/introduction.html" aria-label="Home" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../introduction.html">K3k</a></li>
+    <li>How-tos for Admin</li>
+    <li><a href="expose-kubernetesapi.html">Exposing Kubernetes API with Traefik and Gateway API</a></li>
+  </ul>
+</nav>
+<div class="page-versions">
+  <button class="version-menu-toggle" title="Show other versions of page">v1.3.0 (Dev)</button>
+  <div class="version-menu">
+    <a class="version is-current" href="expose-kubernetesapi.html">v1.3.0 (Dev)</a>
+    <a class="version" href="../../../1.2.0/en/how-tos-for-admin/expose-kubernetesapi.html">v1.2.0-latest</a>
+    <a class="version" href="../../../1.1.0/en/how-tos-for-admin/expose-kubernetesapi.html">v1.1.0</a>
+    <a class="version" href="../../../1.0.2/en/how-tos-for-admin/expose-kubernetesapi.html">v1.0.2</a>
+    <a class="version" href="../../../v1.0.1/en/how-tos-for-admin/expose-kubernetesapi.html">v1.0.1</a>
+    <a class="version" href="../../../v1.0.0/en/how-tos-for-admin/expose-kubernetesapi.html">v1.0.0</a>
+  </div>
+</div>
+  <div class="edit-this-page"><a href="https://github.com/rancher/k3k-product-docs/edit/main/versions/v1.3.0/modules/en/pages/how-tos-for-admin/expose-kubernetesapi.adoc">Edit this Page</a></div>
+  </div>
+  <div class="content">
+<aside class="toc sidebar" data-title="On this page" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>This is unreleased documentation for K3k v1.3.0 (Dev).</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<h1 class="page">Exposing Kubernetes API with Traefik and Gateway API</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>K3k supports built-in API server exposure through <code>spec.expose</code>:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>ClusterIP</code> (the default)</p>
+</li>
+<li>
+<p><code>Ingress</code> - for ingress controllers that support TLS passthrough, such as ingress-nginx.</p>
+</li>
+<li>
+<p><code>LoadBalancer</code></p>
+</li>
+<li>
+<p><code>NodePort</code></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>For details about built-in methods, see <a href="../how-tos-for-user/create-virtual-clusters.html#_use_case_create_and_expose_a_basic_virtual_cluster" class="xref page">Create and Expose a Basic Virtual Cluster</a>, <a href="../how-tos-for-user/create-hcp-virtual-cluster.html" class="xref page">Creating an HCP Virtual Cluster</a>, and <a href="../advanced-usage.html#_nginx" class="xref page">Advanced Usage: Nginx</a>.</p>
+</div>
+<div class="paragraph">
+<p>With <code>spec.expose.loadBalancer</code>, K3k manages the <code>LoadBalancer</code> Service, adds its address to the server TLS SANs, and points the generated kubeconfig to it. Use <code>loadBalancerClass</code> to select an implementation; see <a href="../advanced-usage.html#_expose_loadbalancer" class="xref page">Advanced Usage: LoadBalancer</a>.</p>
+</div>
+<div class="paragraph">
+<p>This page describes two alternatives that route external traffic to the virtual cluster&#8217;s default <code>ClusterIP</code> service:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Traefik IngressRouteTCP</strong>: The Kubernetes API requires TLS passthrough. Traefik cannot do TLS passthrough with a standard Ingress. Hence, <code>spec.expose.ingress</code> does not work with it. Use <code>IngressRouteTCP</code> instead.</p>
+</li>
+<li>
+<p><strong>Gateway API Gateway and TLSRoute</strong>: Supports TLS passthrough. Create and manage the Gateway API resources yourself since K3k does not create them.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_how_the_API_server_is_reached"><a class="anchor" href="#_how_the_API_server_is_reached"></a>How the API server is reached</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>K3k creates this service for each virtual cluster in the namespace of the <code>Cluster</code> resource:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>k3k-&lt;cluster-name&gt;-service</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Port</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>443</code> (named <code>k3s-server-port</code>), forwarded to API server port <code>6443</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Type</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ClusterIP</code>, unless <code>spec.expose.loadBalancer</code> or <code>spec.expose.nodePort</code> is set</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>For the alternatives on this page, leave <code>spec.expose</code> unset.</p>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>TLS passthrough is required. The K3s API server authenticates clients with mTLS certificates, so the TLS connection must reach the API server unmodified. A proxy that terminates TLS breaks <code>kubectl</code> access and agent authentication.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_prerequisites"><a class="anchor" href="#_prerequisites"></a>Prerequisites</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>A DNS name. For example, <code>cluster.example.com</code>, that resolves to the ingress controller or Gateway.</p>
+</li>
+<li>
+<p>Add the DNS name to <code>spec.tlsSANs</code>. If it is missing, clients fail with <code>x509: certificate is valid for &#8230;&#8203;, not cluster.example.com</code>.</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">apiVersion: k3k.io/v1beta1
+kind: Cluster
+metadata:
+  name: mycluster
+  namespace: k3k-mycluster
+spec:
+  mode: virtual
+  tlsSANs:
+    - cluster.example.com</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">k3kcli cluster create --namespace k3k-mycluster \
+  --tls-sans cluster.example.com mycluster</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>When a virtual cluster is deleted, K3k does not delete an <code>IngressRouteTCP</code>, <code>Gateway</code> or <code>TLSRoute</code> that you created manually. You need to delete them yourself.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_traefik"><a class="anchor" href="#_traefik"></a>Traefik</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Traefik is the default ingress controller of K3s and RKE2. For information on how to enable or configure Traefik on RKE2, see <a href="https://docs.rke2.io/networking/networking_services#ingress-controller">RKE2 ingress controller</a> and <a href="https://docs.rke2.io/reference/ingress_migration">Migration from ingress-nginx</a>.</p>
+</div>
+<div class="paragraph">
+<p>Create the <code>IngressRouteTCP</code> in the namespace of the virtual cluster:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: k3k-mycluster-api
+  namespace: k3k-mycluster
+  annotations:
+    kubernetes.io/ingress.class: traefik
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: HostSNI(`cluster.example.com`)
+      services:
+        - name: k3k-mycluster-service # k3k-&lt;cluster-name&gt;-service
+          port: 443
+  tls:
+    passthrough: true</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">kubectl apply --filename ingressroutetcp.yaml</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>HostSNI</code> must match a DNS name in <code>spec.tlsSANs</code>.</p>
+</li>
+<li>
+<p><code>tls.passthrough: true</code> forwards the encrypted connection to the API server.</p>
+</li>
+<li>
+<p>The <code>kubernetes.io/ingress.class: traefik</code> annotation is required on RKE2. The RKE2 Traefik chart runs with <code>--providers.kubernetescrd.ingressClass=traefik</code>. Without the annotation, Traefik silently ignores the route and serves its default certificate. Traefik logs a deprecation warning for this annotation, but the route works.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_gateway_api"><a class="anchor" href="#_gateway_api"></a>Gateway API</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Any Gateway API implementation that supports <code>TLSRoute</code> in <code>Passthrough</code> mode works. For information on how to install the CRDs or enable Gateway API on RKE2, see <a href="https://gateway-api.sigs.k8s.io/guides/getting-started/">Gateway API CRDs</a> and <a href="https://docs.rke2.io/networking/networking_services#gateway-api">Gateway API with Traefik on RKE2</a>.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Find the <code>GatewayClass</code> name and the <code>TLSRoute</code> API version:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">kubectl get gatewayclass
+kubectl api-resources --api-group=gateway.networking.k8s.io</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>Create the <code>Gateway</code> in the namespace of the virtual cluster:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: k3k-gateway
+  namespace: k3k-mycluster
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: k3k-tls
+      protocol: TLS
+      port: 8443
+      hostname: cluster.example.com
+      tls:
+        mode: Passthrough
+      allowedRoutes:
+        kinds:
+          - kind: TLSRoute
+        namespaces:
+          from: Same</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>Create the <code>TLSRoute</code>:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">apiVersion: gateway.networking.k8s.io/v1
+kind: TLSRoute
+metadata:
+  name: k3k-mycluster-api
+  namespace: k3k-mycluster
+spec:
+  parentRefs:
+    - name: k3k-gateway
+      sectionName: k3k-tls
+  hostnames:
+    - cluster.example.com
+  rules:
+    - backendRefs:
+        - name: k3k-mycluster-service # k3k-&lt;cluster-name&gt;-service
+          port: 443</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>Apply the resources and check their status:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">kubectl apply --filename gateway.yaml --filename tlsroute.yaml
+kubectl get tlsroute k3k-mycluster-api --namespace k3k-mycluster \
+  --output jsonpath='{.status.parents[*].conditions}'
+kubectl get gateway k3k-gateway --namespace k3k-mycluster \
+  --output jsonpath='{.status.listeners[*].conditions}'</code></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>The <code>TLSRoute</code> must report <code>Accepted</code> and <code>ResolvedRefs</code> with status <code>True</code>.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Listener port:</strong> Traefik binds a Gateway listener to the entry point with the same port inside the container. On RKE2, <code>websecure</code> listens on <code>8443</code> in the container and <code>443</code> on the host. A listener with <code>port: 443</code> is rejected with <code>PortUnavailable: Cannot find entryPoint for Gateway: no matching entryPoint for port 443 and protocol "TLS"</code>. For other implementations, refer to their documentation.</p>
+</li>
+<li>
+<p><strong>Hostname:</strong> Set <code>hostname</code> to the exact DNS name of the virtual cluster. Avoid wildcards. In testing, a wildcard TLS passthrough listener also captured host names meant for other passthrough routes on the same entry point, such as an <code>IngressRouteTCP</code>.</p>
+</li>
+<li>
+<p><strong><code>apiVersion</code>:</strong> Set it to the <code>TLSRoute</code> version reported by <code>kubectl api-resources</code>. Some Gateway API versions ship <code>TLSRoute</code> only in the experimental channel.</p>
+</li>
+<li>
+<p><strong><code>ReferenceGrant</code>:</strong> It is not needed when the <code>Gateway</code>, <code>TLSRoute</code> and service are in the same namespace.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_configure_the_kubeconfig"><a class="anchor" href="#_configure_the_kubeconfig"></a>Configure the kubeconfig</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>When <code>spec.expose</code> is not set, the generated kubeconfig points to the <code>ClusterIP</code>, which is not reachable from outside. <code>--kubeconfig-server</code> has no effect for <code>ClusterIP</code> services. Hence, change the server URL manually:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">k3kcli kubeconfig generate --namespace k3k-mycluster --no-out mycluster
+kubectl config set-cluster k3k-mycluster/mycluster --server=https://cluster.example.com
+kubectl config use-context k3k-mycluster/mycluster
+kubectl get namespaces</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>--name</code> is deprecated. Pass the cluster name as an argument.</p>
+</li>
+<li>
+<p>Use <code>kubectl get namespaces</code> to verify the connection, not <code>kubectl get nodes</code>. A virtual-mode cluster with no agents has no nodes.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_mode_specific_considerations"><a class="anchor" href="#_mode_specific_considerations"></a>Mode-specific considerations</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Mode</th>
+<th class="tableblock halign-left valign-top">Considerations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>shared</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No differences.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>virtual</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No differences.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>hcp</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">External worker nodes join through the externally reachable API server endpoint, and K3k must know this endpoint because it manages the virtual cluster&#8217;s <code>default/kubernetes</code> endpoints with it. K3k does not know the endpoint of a manually created <code>IngressRouteTCP</code> or <code>TLSRoute</code>. For external workers, use a built-in method (<code>spec.expose.nodePort</code> or <code>spec.expose.loadBalancer</code>). A Traefik or Gateway API route can also be added for <code>kubectl</code> access; add its DNS name to <code>spec.tlsSANs</code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="external-datastore.html">Configuring an external datastore</a></span>
+  <span class="next"><a href="../references/crds.html">Customer Resource Definitions (CRDs)</a></span>
+</nav>
+</article>
+  </div>
+</main>
+</div>
+<script src="../../../../_/js/site.js"></script>
+<script async src="../../../../_/js/vendor/highlight.js"></script>
+<script src="../../../../_/js/vendor/lunr.js"></script>
+<script src="../../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../../.." data-snippet-length="100" data-stylesheet="../../../../_/css/search.css"></script>
+<script async src="../../../../search-index.js"></script>
+<script src="../../../../_/js/vendor/langSelection.js"></script>
+<script async src="../../../../_/js/vendor/tabs.js"></script>
+
+
+  </body>
+</html>
