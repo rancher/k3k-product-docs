@@ -1,5 +1,5 @@
 = SUSE Virtual Cluster v1.4.0 Release Highlights
-:description: Find out what's new in SUSE Virtual Cluster v1.3.0, including etcd snapshot and restore, generally available HCP mode and custom host schedulers
+:description: Find out what's new in SUSE Virtual Cluster v1.4.0, including etcd snapshot and restore, generally available HCP mode and custom host schedulers
 :revdate: 2026-11-23
 :page-revdate: {revdate}
 
