@@ -1,0 +1,161 @@
+= Virtual Clusters on CIS Hardened Hosts
+:revdate: 2026-12-28
+:page-revdate: {revdate}
+
+Both K3s and RKE2 support running a cluster in CIS mode, which addresses the Kubernetes benchmark controls from the Center for Internet Security (CIS). For more information on setting up a hardened host cluster in K3s or RKE2, refer to the hardening guides for link:https://docs.k3s.io/security/hardening-guide[K3s] and link:https://docs.rke2.io/security/hardening_guide[RKE2].
+
+This document explains how to run virtual clusters on a hardened K3s or RKE2 host cluster. Starting from v1.2.0, K3k supports running the controller and shared or HCP mode virtual clusters on hardened clusters.
+
+== Deploying the controller
+
+The Helm chart exposes the following values for configuring the K3k controller pod's security contexts. Both `controller.podSecurityContext` and `controller.securityContext` accept standard Kubernetes `PodSecurityContext` and `SecurityContext` fields and are passed directly to the controller Deployment. The fields used in the hardened installation example are:
+
+[cols="35,15,50", options="header"]
+|===
+| Helm value | Type | Description
+
+| `controller.podSecurityContext`
+| `PodSecurityContext`
+| Security context applied to the controller Pod. The chart passes it directly to the Deployment Pod spec under `securityContext`. Defaults to `{}` (not set).
+
+| `controller.podSecurityContext.runAsNonRoot`
+| Boolean
+| Requires the controller Pod to run as a non-root user. Set to `true`.
+
+| `controller.podSecurityContext.runAsUser`
+| Integer
+| UID used to run the controller containers. The hardened example uses `65532`.
+
+| `controller.podSecurityContext.runAsGroup`
+| Integer
+| GID used to run the controller containers. The hardened example uses `65532`.
+
+| `controller.podSecurityContext.seccompProfile.type`
+| String
+| Seccomp profile applied to the Pod. Use `RuntimeDefault` to apply the container runtime's default seccomp profile.
+
+| `controller.securityContext`
+| `SecurityContext`
+| Security context applied to the controller container. The chart passes it directly to the container's `securityContext`. Defaults to `{}` (not set).
+
+| `controller.securityContext.runAsNonRoot`
+| Boolean
+| Requires the controller container to run as a non-root user. Set to `true`.
+
+| `controller.securityContext.allowPrivilegeEscalation`
+| Boolean
+| Controls whether a process can gain more privileges than its parent process. Set to `false` to disallow privilege escalation.
+
+| `controller.securityContext.privileged`
+| Boolean
+| Runs the container in privileged mode. Set to `false`.
+
+| `controller.securityContext.readOnlyRootFilesystem`
+| Boolean
+| Mounts the container root filesystem as read-only. Set to `true`.
+
+| `controller.securityContext.capabilities.drop`
+| List of strings
+| Linux capabilities to drop from the container. Set to `ALL` to drop all capabilities. In the example command, use `--set 'controller.securityContext.capabilities.drop[0]=ALL'`.
+
+| `controller.securityContext.seccompProfile.type`
+| String
+| Seccomp profile applied to the container. Use `RuntimeDefault` to apply the container runtime's default seccomp profile.
+|===
+
+After setting up the hardened host cluster, install the controller with the following values:
+
+[,sh]
+----
+helm install --namespace k3k-system --create-namespace \
+  --set controller.podSecurityContext.runAsNonRoot=true \
+  --set controller.podSecurityContext.runAsUser=65532 \
+  --set controller.podSecurityContext.runAsGroup=65532 \
+  --set controller.podSecurityContext.seccompProfile.type=RuntimeDefault \
+  --set controller.securityContext.runAsNonRoot=true \
+  --set controller.securityContext.allowPrivilegeEscalation=false \
+  --set controller.securityContext.privileged=false \
+  --set controller.securityContext.readOnlyRootFilesystem=true \
+  --set 'controller.securityContext.capabilities.drop[0]=ALL' \
+  --set controller.securityContext.seccompProfile.type=RuntimeDefault \
+  k3k k3k/k3k
+----
+
+[NOTE]
+====
+The controller must be deployed and running. If any of these values is missing, the Helm installation produces an error and the controller pod is not created.
+====
+
+After installing the chart on the hardened cluster, create a hardened shared mode virtual cluster using the following resource:
+
+[,yaml]
+----
+apiVersion: k3k.io/v1beta1
+kind: Cluster
+metadata:
+  name: testcluster
+  namespace: test-hardened
+spec:
+  mode: shared
+  servers: 1
+  serverArgs:
+    # Prevents K3s from writing to /etc/rancher, which fails with a permission denied error
+    - "--rootless"
+    # Rootless mode defaults the data directory to ~/.rancher instead of /var/lib/rancher/k3s
+    - "--data-dir=/var/lib/rancher/k3s"
+    # Write the kubeconfig inside the data directory instead of /etc/rancher
+    - "--write-kubeconfig=/var/lib/rancher/k3s/k3s.yaml"
+  # Applied to both the server and shared agent (k3k-kubelet) pods
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    fsGroup: 65534
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  # Applied to the server and shared agent containers
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    privileged: false
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+      - ALL
+    seccompProfile:
+      type: RuntimeDefault
+----
+
+[NOTE]
+====
+Cluster creation in restricted environments is currently supported only through YAML resources, not the CLI.
+====
+
+== Virtual Mode
+
+In virtual mode, the K3s server and agent pods run the kubelet and a container runtime (`containerd`) inside the pod. These components require elevated privileges and host capabilities, such as cgroup and mount management, which conflict with the restrictions enforced on CIS hardened host clusters. As a result, virtual mode clusters cannot start on a hardened host with the default runtime.
+
+To work around this limitation, run the server and agent pods with a sandboxed runtime class that can run these workloads in non-privileged containers, such as link:https://github.com/nestybox/sysbox[Sysbox]. Sysbox uses Linux user namespaces to run system-level containers, including the kubelet and `containerd`, without granting host privileges. Set `spec.runtimeClassName` on the `Cluster` resource, or on a `VirtualClusterPolicy` to apply it to every cluster in the bound Namespaces, to the RuntimeClass registered on the host. The cluster must also set `hostUsers: false` so its pods run in a new user namespace, and set `securityContext.privileged: false`:
+
+[,yaml]
+----
+apiVersion: k3k.io/v1beta1
+kind: Cluster
+metadata:
+  name: testcluster
+  namespace: test-hardened
+spec:
+  mode: virtual
+  runtimeClassName: sysbox-runc
+  hostUsers: false
+  securityContext:
+    privileged: false
+  servers: 1
+----
+
+[NOTE]
+====
+Support for custom runtime classes is experimental. See xref:./custom-runtime-class.adoc[Using a Custom Container Runtime] for general configuration steps, and the link:https://github.com/rancher/k3k/issues/582#issuecomment-4263561667[Sysbox setup guidance] in the K3k issue tracker for details on running virtual mode clusters with Sysbox.
+====
