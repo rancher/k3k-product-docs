@@ -1,0 +1,199 @@
+= Quick Start
+:description: Install K3k and use the k3kcli tool to create and manage isolated K3s clusters in your existing Kubernetes environment
+:page-languages: [en, de, es, fr, ja, pt, zh]
+:revdate: 2026-11-05
+:page-revdate: {revdate}
+:prime-install-url: https://scc.suse.com/rancher-docs/rancherprime/latest/en/suse-virtual-cluster/installation-and-upgrades
+
+ifndef::ss-build-community[]
+{rancher-product-name} customers install and upgrade the {product-name} engine by following the {rancher-product-name} documentation on SUSE Customer Center (SCC).
+To choose an installation method, start with link:{prime-install-url}/installation-overview.html[Installation overview].
+
+[IMPORTANT]
+.Use the SUSE Rancher Prime chart, not the community chart
+====
+The community Helm chart from `https://rancher.github.io/k3k` is not the supported artifact for SUSE Rancher Prime.
+====
+
+== Install the {product-name} engine
+
+Select the installation method that fits your environment:
+
+* link:{prime-install-url}/quickstart.html[Install from the SUSE Rancher Prime UI]: The quick install always installs the latest stable version.
+* link:{prime-install-url}/install-with-helm.html[Install with Helm]: Use Helm to set chart values or to control the installed version.
+* link:{prime-install-url}/install-with-helm.html#install-specific-version[Install a specific version]: Use Helm to install a patch or earlier version, for example, 1.1.x when 1.2.0 is the latest stable version.
+* link:{prime-install-url}/install-with-continuous-delivery.html[Install with SUSE Rancher Prime: Continuous Delivery]: Deploy the engine with HelmOps or GitOps.
+* link:{prime-install-url}/k3k-air-gap.html[Install in an air-gapped environment]: Mirror the chart and images to a private registry, then install.
+
+== Upgrade the {product-name} engine
+
+Upgrade the engine with Helm.
+For instructions, see link:{prime-install-url}/install-with-helm.html#upgrade[Upgrade the engine].
+
+To scale virtual clusters or upgrade their K3s version, see link:{prime-install-url}/day2ops.html[Day 2 operations].
+endif::[]
+
+ifdef::ss-build-community[]
+K3k, Kubernetes in Kubernetes, is a tool that enables you to create and manage isolated K3s clusters within your existing Kubernetes environment. It enables multi-tenancy, experimentation and resource isolation, reducing infrastructure costs by allowing you to run multiple lightweight Kubernetes clusters on the same physical host. K3k offers both "shared" mode, optimizing resource utilization, and "virtual" mode, providing more isolation with dedicated K3s server and agent pods. This allows you to access a full Kubernetes experience without the overhead of managing separate physical resources.
+
+K3k integrates with Rancher for simplified management of your embedded clusters.
+
+== Installation
+
+This section provides instructions on how to install K3k and the k3kcli.
+
+=== Prerequisites
+
+* https://helm.sh/[Helm] must be installed to use the charts. Please refer to https://helm.sh/docs/[Helm's documentation] to get started.
+* An existing https://documentation.suse.com/cloudnative/rke2/latest/en/install/quickstart.html[RKE2] Kubernetes cluster (recommended).
+* A configured storage provider with a default storage class.
+
+NOTE: If you do not have a storage provider, you can configure the cluster to use ephemeral or static storage. Please consult the xref:advanced-usage.adoc#_using_the_cli[k3kcli Advanced Usage] for instructions on using these options.
+
+=== Install the K3k controller
+
+NOTE: This procedure installs the community K3k chart. For {rancher-product-name}, the supported chart, installation methods, and upgrade procedure are described in link:{prime-install-url}/installation-overview.html[Installation overview].
+
+. Add the K3k Helm repository:
++
+[,bash]
+----
+helm repo add k3k https://rancher.github.io/k3k
+helm repo update
+----
+
+. Install the K3k controller:
++
+[,bash]
+----
+helm install --namespace k3k-system --create-namespace k3k k3k/k3k
+----
+
+=== Install the `k3kcli`
+
+The `k3kcli` provides a quick and easy way to create K3k clusters and automatically adds them as contexts to your kubeconfig.
+
+To install it, simply download the latest available version for your architecture from the GitHub Releases page.
+
+For example, you can download the Linux amd64 version with:
+
+[subs="+attributes",bash]
+----
+wget -qO k3kcli https://github.com/rancher/k3k/releases/download/{k3k-latest-version}/k3kcli-linux-amd64 && \
+  chmod +x k3kcli && \
+  sudo mv k3kcli /usr/local/bin
+----
+
+Now run:
+
+[,bash]
+----
+k3kcli --version
+k3kcli version v1.0.0
+----
+
+== Usage
+
+This section provides examples of how to use the `k3kcli` to manage your K3k clusters.
+
+`K3k` operates within the context of your currently configured kubectl context. This means that K3k respects the standard Kubernetes mechanisms for context configuration, including the `--kubeconfig` flag, the $KUBECONFIG environment variable, and the default $HOME/.kube/config file. Any K3k clusters you create will reside within the Kubernetes cluster that your kubectl is currently pointing to.
+
+=== Creating a K3k Cluster
+
+To create a new K3k cluster, use the following command:
+
+[,bash]
+----
+k3kcli cluster create mycluster
+----
+
+[NOTE]
+====
+*Creating a K3k Cluster on a Rancher-Managed Host Cluster*
+
+If your host Kubernetes cluster is managed by Rancher (for example, your kubeconfig's server address includes a Rancher URL), use the `--kubeconfig-server` flag when creating your K3k cluster:
+
+[,bash]
+----
+k3kcli cluster create --kubeconfig-server <host_node_IP_or_load_balancer_IP> mycluster
+----
+
+This ensures the generated kubeconfig connects to the correct endpoint.
+====
+
+When the K3s server is ready, `k3kcli` adds the cluster to your current kubeconfig as a context named `<namespace>/<name>`. It then prints instructions on how to use it. The kubeconfig file is selected the same way `kubectl` selects it: the `--kubeconfig` flag, then the `$KUBECONFIG` environment variable, then `$HOME/.kube/config`.
+
+Here's an example of the output:
+
+[,console]
+----
+INFO[0001] Creating cluster 'mycluster' in namespace 'k3k-mycluster'
+INFO[0002] Cluster details:
+  Mode: shared
+  Servers: 1
+  Version: v1.36.4 (Host: v1.36.4)
+  Persistence:
+    Type: dynamic
+    Size: 2G
+  Labels:
+    provider.cattle.io: k3k
+INFO[0002] Waiting for cluster to be available..
+INFO[0073] Extracting Kubeconfig for 'mycluster' cluster
+WARN[0073] Writing a kubeconfig to the current directory is deprecated and will be removed in a future release. The cluster is now added as a context to your kubeconfig. Use --out to keep writing a standalone kubeconfig, or --no-out to silence this warning.
+INFO[0073] Wrote a standalone kubeconfig to '/home/user/k3k-mycluster-mycluster-kubeconfig.yaml'
+INFO[0073] Added the 'k3k-mycluster/mycluster' context in the current kubeconfig (/home/user/.kube/config)
+
+You can start using the cluster with:
+
+	kubectl config use-context k3k-mycluster/mycluster
+	kubectl cluster-info
+----
+
+`k3kcli` does not switch your current context. Select the new context to reach your virtual cluster:
+
+[,bash]
+----
+kubectl config use-context k3k-mycluster/mycluster
+kubectl get nodes
+kubectl get pods -A
+----
+
+To return to the host cluster, switch back to its context with `kubectl config use-context <host-context>`. To list all contexts, run `kubectl config get-contexts`.
+
+[NOTE]
+.Standalone kubeconfig file is deprecated
+====
+`k3kcli` also writes a standalone `<namespace>-<name>-kubeconfig.yaml` file to the current directory. This behavior is deprecated and will be removed in a future release. The `--out <path>` flag writes the standalone kubeconfig to a specific path. The `--no-out` flag skips the file and silences the warning. For details, see xref:advanced-usage.adoc#_managing_kubeconfig_contexts[Managing kubeconfig contexts].
+====
+
+You can also directly create a Cluster resource in certain namespace, to create a K3k cluster:
+
+[,bash]
+----
+kubectl apply -f - <<EOF
+apiVersion: k3k.io/v1beta1
+kind: Cluster
+metadata:
+  name: mycluster
+  namespace: k3k-mycluster
+EOF
+----
+
+and use the `k3kcli` to add the `k3k-mycluster/mycluster` context to your kubeconfig:
+
+[,bash]
+----
+k3kcli kubeconfig generate --no-out k3k-mycluster/mycluster
+----
+
+=== Deleting a K3k Cluster
+
+To delete a K3k cluster, use the following command:
+
+[,bash]
+----
+k3kcli cluster delete mycluster
+----
+
+`k3kcli` also removes the `k3k-mycluster/mycluster` context from your kubeconfig.
+endif::[]
